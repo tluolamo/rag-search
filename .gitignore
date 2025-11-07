@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# macOS
+.DS_Store
+.docker-nokeychain/
+
+# other
+*eval_results_*
+*optimization_results_*
+.generated_test_questions.json
+**/rag_system.db
+.deepeval
+*.sqlite
+**/chroma_db/
+**/*_report*.json
+.coverage*
+coverage.*
+coverage/
+.ollama*
+**/results*.json
+.run
+*.zip

@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation (exclude all markdown to avoid cache churn on docs edits)
+docs/
+*.md
+
+# Tests (except when needed)
+tests/
+backend/tests/
+crawler_service/tests/
+
+# Development files
+scripts/
+.env
+.env.*
+*.log
+
+# Data
+data/
+db/
+chroma_db/
+*.csv
+*.json
+!pyproject.toml
+!package*.json
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
