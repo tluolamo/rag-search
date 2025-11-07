@@ -1,0 +1,327 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-search"
+version = "0.1.0"
+description = "Retrieval-Augmented Generation search engine (FastAPI + Streamlit + ChromaDB + Ollama)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Runtime dependencies are in per-service requirements.txt (container-first)
+# This keeps the project installable in editable mode for local imports
+dependencies = []
+
+[project.optional-dependencies]
+# Dev tooling only (runtime deps in backend/frontend/crawler_service requirements.txt)
+dev = [
+    "black>=23.12.0",
+    "flake8>=7.0.0",
+    "isort>=5.13.2",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.3",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "vulture>=2.11",
+    "pip-audit>=2.6.0",
+]
+
+[tool.coverage.json]
+output = "coverage/coverage.json"
+
+[tool.coverage.report]
+fail_under = 85
+skip_covered = false
+show_missing = true
+exclude_lines = ["pragma: no cover", "if __name__ == \"__main__\":"]
+
+[tool.coverage.run]
+branch = true
+source = ["backend", "crawler_service", "rag_utils"]
+omit = ["**/__pycache__/**", "**/tests/**", "**/test_*.py"]
+
+[tool.uv.workspace]
+members = ["backend", "crawler_service", "frontend", "shared"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.3",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "ruff>=0.1.0",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+    "poethepoet>=0.24.0",
+    "vulture>=2.11",
+    "pip-audit>=2.6.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend/src", "crawler_service/src", "shared/src"]
+addopts = [
+    "-ra",
+    "-p",
+    "no:asyncio",
+    "--cov=backend",
+    "--cov=crawler_service",
+    "--cov=rag_utils",
+    "--cov-report=term-missing",
+    "--cov-report=json",
+    "--durations=3",
+]
+testpaths = ["backend/tests", "crawler_service/tests", "shared/tests"]
+norecursedirs = ["frontend", ".git", "__pycache__", ".pytest_cache"]
+filterwarnings = ["ignore::pydantic.warnings.PydanticDeprecatedSince20"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "F",     # pyflakes
+    "I",     # isort
+    "A",     # flake8-builtins
+    "ARG",   # flake8-unused-arguments
+    "FBT",   # flake8-boolean-trap
+    "N",     # pep8-naming
+    "RET",   # flake8-return
+    "W",     # pycodestyle warnings
+    "UP",    # pyupgrade
+    "B",     # flake8-bugbear (includes B006, B008)
+    "C4",    # flake8-comprehensions
+    "SIM",   # flake8-simplify
+    "C90",   # mccabe complexity (C901)
+    "ICN",   # flake8-import-conventions
+    "PT",    # flake8-pytest-style
+    "TRY",   # tryceratops (exception handling)
+    "PIE",   # flake8-pie (unnecessary constructs)
+    "T20",   # flake8-print (prefer logging)
+    "PERF",  # perflint (performance anti-patterns)
+    "RUF",   # ruff-specific rules
+    "FA",    # flake8-future-annotations
+    "FURB",  # refurb (modernize Python code)
+    "PTH",   # flake8-use-pathlib (use pathlib over os.path)
+    "RSE",   # flake8-raise (unnecessary exception raising)
+    "SLF",   # flake8-self (private member access)
+    "DTZ",   # flake8-datetimez (datetime without timezone)
+    "PL",    # pylint (comprehensive code quality)
+    "Q",     # flake8-quotes (consistent quote style)
+    "TCH",   # flake8-type-checking (optimize type imports)
+    "ERA",   # eradicate (commented-out code)
+    "PGH",   # pygrep-hooks (misc patterns)
+    "FLY",   # flynt (f-string conversion)
+    "LOG",   # flake8-logging (logging best practices)
+    "G",     # flake8-logging-format (logging format strings)
+    "INP",   # flake8-no-pep420 (require __init__.py)
+    "ASYNC", # flake8-async (async/await best practices)
+]
+
+ignore = [
+    "SLF001",   # Allow private member access (internal module coupling is OK)
+    "PLR0913",  # Allow many function arguments (common in FastAPI)
+    "PLR2004",  # Allow magic values in comparisons (sometimes clearer)
+    "G004",     # Allow f-strings in logging (more readable than % formatting)
+    "INP001",   # Allow implicit namespace packages (not all dirs need __init__.py)
+    "ERA001",   # Allow commented code (useful for documentation)
+    "ASYNC109", # Allow timeout parameters in async functions (used with httpx)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "backend",
+    "frontend",
+    "crawler_service",
+    "rag_utils",
+    "scripts",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "Depends",
+    "fastapi.Depends",
+    "fastapi.params.Depends",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 5
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-branches = 12
+max-returns = 6
+max-statements = 50
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = false
+
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.setuptools.packages.find]
+include = ["backend*", "crawler_service*", "shared*"]
+exclude = ["tests*", "scripts*", "docs*"]
+
+# ============================================================================
+# Poe the Poet Task Runner Configuration
+# ============================================================================
+# Usage: poe <task>
+# List all tasks: poe --help
+# ============================================================================
+
+[tool.poe.tasks]
+
+# -------------------------
+# Development Tasks
+# -------------------------
+
+[tool.poe.tasks.install]
+help = "Install all services and dev dependencies"
+shell = "./scripts/install.sh"
+
+[tool.poe.tasks.sync]
+help = "Sync UV workspace dependencies"
+cmd = "uv sync --all-packages"
+
+# -------------------------
+# Testing Tasks
+# -------------------------
+
+[tool.poe.tasks.test]
+help = "Run all tests (183 tests across backend, crawler, shared)"
+cmd = "pytest"
+
+[tool.poe.tasks.test-fast]
+help = "Run tests without coverage (faster)"
+cmd = "pytest -q --no-cov"
+
+[tool.poe.tasks.test-cov]
+help = "Run tests with detailed coverage report"
+cmd = "pytest --cov-report=html"
+
+[tool.poe.tasks.test-backend]
+help = "Run only backend tests"
+cmd = "pytest backend/tests/"
+
+[tool.poe.tasks.test-crawler]
+help = "Run only crawler service tests"
+cmd = "pytest crawler_service/tests/"
+
+[tool.poe.tasks.test-shared]
+help = "Run only shared utilities tests"
+cmd = "pytest shared/tests/"
+
+# -------------------------
+# Code Quality Tasks
+# -------------------------
+
+[tool.poe.tasks.lint]
+help = "Check code style with ruff (no fixes)"
+cmd = "ruff check ."
+
+[tool.poe.tasks.lint-fix]
+help = "Check and auto-fix code style issues with ruff"
+cmd = "ruff check --fix ."
+
+[tool.poe.tasks.format]
+help = "Format and fix code with ruff"
+sequence = [{ cmd = "ruff format ." }, { cmd = "ruff check --fix ." }]
+
+[tool.poe.tasks.format-check]
+help = "Check if code is formatted (CI use)"
+sequence = [{ cmd = "ruff format --check ." }, { cmd = "ruff check ." }]
+
+[tool.poe.tasks.type-check]
+help = "Run mypy type checking"
+cmd = "mypy backend/src/backend crawler_service/src/crawler_service shared/src/rag_utils"
+
+[tool.poe.tasks.unused]
+help = "Find unused imports and code with vulture"
+shell = "vulture backend/src/backend crawler_service/src/crawler_service shared/src/rag_utils || true"
+
+[tool.poe.tasks.audit-deps]
+help = "Audit dependencies for security vulnerabilities with pip-audit"
+shell = "pip-audit || true"
+
+# -------------------------
+# Docker Tasks
+# -------------------------
+
+[tool.poe.tasks.docker-up]
+help = "Start all services in Docker Compose"
+shell = "./scripts/docker_up_all.sh"
+
+[tool.poe.tasks.docker-down]
+help = "Stop all Docker services"
+shell = "./scripts/docker_down_all.sh"
+
+[tool.poe.tasks.docker-logs]
+help = "Show Docker Compose logs (follow mode)"
+cmd = "docker-compose logs -f"
+
+[tool.poe.tasks.docker-ps]
+help = "Show running Docker containers"
+cmd = "docker-compose ps"
+
+# -------------------------
+# Development Server Tasks
+# -------------------------
+
+[tool.poe.tasks.dev]
+help = "Start development servers (backend, crawler, frontend)"
+shell = "./scripts/start.sh"
+
+[tool.poe.tasks.dev-stop]
+help = "Stop development servers"
+shell = "./scripts/stop.sh"
+
+# -------------------------
+# Cleanup Tasks
+# -------------------------
+
+[tool.poe.tasks.clean]
+help = "Remove build artifacts, cache, and coverage files"
+sequence = [
+    { shell = "find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true" },
+    { shell = "find . -type d -name .pytest_cache -exec rm -rf {} + 2>/dev/null || true" },
+    { shell = "find . -type d -name .ruff_cache -exec rm -rf {} + 2>/dev/null || true" },
+    { shell = "find . -type d -name .mypy_cache -exec rm -rf {} + 2>/dev/null || true" },
+    { shell = "rm -rf .coverage coverage/ htmlcov/ *.egg-info build/ dist/" },
+]
+
+# -------------------------
+# Combined Tasks
+# -------------------------
+
+[tool.poe.tasks.check]
+help = "Run all checks (format, lint, type-check, audit, test-fast)"
+sequence = [
+    { ref = "format-check" },
+    { ref = "lint" },
+    { ref = "type-check" },
+    { ref = "audit-deps" },
+    { ref = "test-fast" },
+]
+
+[tool.poe.tasks.check-full]
+help = "Run all checks with coverage enforcement"
+sequence = [
+    { ref = "format-check" },
+    { ref = "lint" },
+    { ref = "type-check" },
+    { ref = "audit-deps" },
+    { ref = "test" },
+]
+
+[tool.poe.tasks.pre-commit]
+help = "Run pre-commit checks (format, lint, type-check, test-fast)"
+sequence = [
+    { ref = "format" },
+    { ref = "lint" },
+    { ref = "type-check" },
+    { ref = "test-fast" },
+]
