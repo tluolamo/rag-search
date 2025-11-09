@@ -1,0 +1,166 @@
+services:
+  chroma:
+    image: chromadb/chroma:latest
+    restart: unless-stopped
+    environment:
+      - IS_PERSISTENT=TRUE
+      - PERSIST_DIRECTORY=/data
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/data
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=rag
+      - POSTGRES_USER=rag
+      - POSTGRES_PASSWORD=ragpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+  mocksite:
+    image: rag-search-mocksite:latest
+    build:
+      context: ./mocksite
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   restart: unless-stopped
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+
+  api:
+    image: rag-search-api:latest
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Points to the Ollama endpoint. Override in your shell or .env if using host Ollama
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://rag:ragpassword@db:5432/rag}
+      - CRAWLER_SERVICE_URL=http://crawler:8090
+      - CHROMA_SERVER_HOST=chroma
+      - CHROMA_SERVER_HTTP_PORT=8000
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Observability (OpenTelemetry -> Collector)
+      - OPENTELEMETRY_ENABLED=1
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - PYTHONPATH=/app/backend:/app
+    ports:
+      - "8000:8000"
+    # When running Ollama as a container, re-enable the depends_on below
+    # depends_on:
+    #   - ollama
+    depends_on:
+      - db
+      - otel-collector
+    volumes:
+      # Mount only the packaged backend source to match image layout
+      - ./backend/src/backend:/app/backend
+      # Ensure packaged shared utils are available during dev
+      - ./shared/src/rag_utils:/app/rag_utils
+
+  frontend:
+    image: rag-search-frontend:latest
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      - API_BASE_URL=http://api:8000/api/v1
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    volumes:
+      # Mount packaged frontend source to match image layout
+      - ./frontend/src/frontend:/app/frontend
+
+  crawler:
+    image: rag-search-crawler:latest
+    build:
+      context: .
+      dockerfile: crawler_service/Dockerfile
+    restart: unless-stopped
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8090
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://rag:ragpassword@db:5432/rag}
+      - CHROMA_SERVER_HOST=chroma
+      - CHROMA_SERVER_HTTP_PORT=8000
+    ports:
+      - "8090:8090"
+    depends_on:
+      - api
+
+  # === Observability stack ===
+  otel-collector:
+    image: otel/opentelemetry-collector:0.101.0
+    command: [ "--config=/etc/otelcol/config.yaml" ]
+    volumes:
+      - ./docker/observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+      - "8889:8889" # Prometheus scrape endpoint (collector metrics)
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+
+  tempo:
+    image: grafana/tempo:2.6.0
+    command: [ "-config.file=/etc/tempo.yaml" ]
+    volumes:
+      - ./docker/observability/tempo.yaml:/etc/tempo.yaml:ro
+    ports:
+      - "3200:3200" # Tempo HTTP (querier)
+    depends_on:
+      - otel-collector
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      - ./docker/observability/grafana-provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./docker/observability/grafana-provisioning/dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - prometheus
+      - tempo
+
+volumes:
+  ollama_data:
+  pgdata:
+  chroma_data:
+  redis_data:
+  grafana-storage:
