@@ -1,0 +1,25 @@
+# Backend runtime dependencies (API server + query engine)
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-multipart
+sqlalchemy
+psycopg[binary]
+httpx
+python-dotenv
+chromadb
+sentence-transformers
+tiktoken
+litellm
+llm-guard
+redis
+opentelemetry-sdk
+opentelemetry-exporter-otlp
+opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-httpx
+# Security patches for transitive dependencies
+# urllib3 2.6.0: fixes CVE-2025-50182, CVE-2025-50181, CVE-2025-66418, CVE-2025-66471
+# transformers 4.57.3: fixes CVE-2025-5197, CVE-2025-6638, CVE-2025-6051, CVE-2025-6921
+# compatible with llm-guard (requires <5.0.0) and sentence-transformers
+urllib3==2.6.0
+transformers==4.57.3
