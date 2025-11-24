@@ -1,0 +1,15 @@
+# Crawler service runtime dependencies
+fastapi
+uvicorn[standard]
+httpx
+beautifulsoup4
+markdownify
+chromadb
+sentence-transformers
+pydantic-settings
+mistletoe
+sqlalchemy
+psycopg[binary]
+# Security patches for transitive dependencies (with >=, allow newer)
+transformers>=4.57.0
+urllib3>=2.6.0
