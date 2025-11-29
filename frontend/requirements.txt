@@ -1,0 +1,4 @@
+# Frontend runtime dependencies (Streamlit UI)
+streamlit
+httpx
+pydantic

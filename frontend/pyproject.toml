@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-search-frontend"
+version = "0.1.0"
+description = "RAG Frontend UI (Streamlit)"
+requires-python = ">=3.12"
+dependencies = [
+  "streamlit>=1.28.0",
+  "httpx>=0.25.0",
+  "pydantic>=2.0.0",
+  "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --tb=short"
