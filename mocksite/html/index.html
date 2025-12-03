@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>MockSite: Recipe Collection</title>
+  <meta name="description" content="A collection of recipes with pagination and external links for crawler tests.">
+</head>
+
+<body>
+  <h1>Recipe Collection</h1>
+  <p>Welcome to our recipe listing. This page links to various recipes and demonstrates pagination, external links, and
+    listing page behavior for crawler tests.</p>
+
+  <h2>Featured Recipes</h2>
+  <ul>
+    <li><a href="/margherita-pizza.html">Margherita Pizza</a> - A classic Neapolitan-style pizza</li>
+    <li><a href="/tomato-sauce.html">Homemade Tomato Sauce</a> - Perfect for pizza and pasta</li>
+  </ul>
+
+  <h2>All Recipes</h2>
+  <ul>
+    <li><a href="/aglio-olio.html">Aglio e Olio</a> - A simple garlic and olive oil pasta</li>
+    <li><a href="/lasagna-bolognese.html">Lasagna Bolognese</a> - A hearty layered pasta dish</li>
+    <li><a href="/pasta-carbonara.html">Pasta Carbonara</a> - A creamy pasta with pancetta</li>
+    <li><a href="/risotto-milanese.html">Risotto Milanese</a> - A saffron-infused rice dish</li>
+    <li><a href="/tiramisu.html">Tiramisu</a> - A classic Italian dessert</li>
+    <li><a href="/bruschetta.html">Bruschetta</a> - A simple and delicious appetizer</li>
+    <li><a href="/panna-cotta.html">Panna Cotta</a> - A creamy Italian dessert</li>
+    <li><a href="/gnocchi.html">Gnocchi</a> - Soft potato dumplings</li>
+    <li><a href="/focaccia.html">Focaccia</a> - A flat oven-baked bread</li>
+    <li><a href="/cannoli.html">Cannoli</a> - A traditional Sicilian dessert</li>
+  </ul>
+
+  <h2>External Resources</h2>
+  <ul>
+    <li><a href="https://example.com/platform">External Platform</a> - Should be skipped (external domain)</li>
+    <li><a href="https://example.com/recipes">Example Recipes</a> - Should be skipped (external domain)</li>
+  </ul>
+
+  <h2>More Recipes</h2>
+  <p>Browse more recipes on the next pages:</p>
+  <ul>
+    <li><a href="/">Page 1 (current)</a></li>
+    <li><a href="/?page=2">Page 2</a> - Should be skipped (pagination)</li>
+    <li><a href="/?p=3">Page 3</a> - Should be skipped (pagination)</li>
+  </ul>
+
+  <p><em>Note: This listing page should be crawled to discover recipe links, but not stored in the vector database.</em>
+  </p>
+</body>
+
+</html>
