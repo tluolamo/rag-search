@@ -3,7 +3,7 @@
 ## Environment & Package Management
 - Use **uv** for package and environment management (UV workspace with 4 members)
 - Always activate `.venv` before executing Python or pip commands
-- Install all services: `poe install` (recommended) or `./scripts/install.sh`
+- Install all services: `poe install` (recommended)
 - Install packages with: `uv pip install <package>`
 - Local environment: `.venv/` folder
 - Runtime deps per service: `backend/pyproject.toml`, `crawler_service/pyproject.toml`, `frontend/pyproject.toml`

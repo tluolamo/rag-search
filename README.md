@@ -28,19 +28,19 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen2.5:0.5b-instruct  # default LLM model
 
 # set up local deps (uv if present, else venv + pip)
-./scripts/install.sh
+poe install
 
 # Activate venv
 source .venv/bin/activate
 
 # DBs in containers; backend + crawler + frontend locally
-./scripts/start.sh
+poe dev
 # or everything in containers via docker compose
-./scripts/docker_up_all.sh
+poe docker-up
 
 ```
 
-The hybrid option (`./scripts/start.sh`) is ideal for development: fast local iteration with database services isolated in containers.
+The hybrid option (`poe dev`) is ideal for development: fast local iteration with database services isolated in containers.
 
 ### Prerequisites
 
@@ -65,7 +65,7 @@ uv sync
 Alternatively, run the one-liner installer:
 
 ```bash
-./scripts/install.sh
+poe install
 ```
 
 ## Common Tasks
@@ -121,15 +121,15 @@ ollama pull gemma2:9b
 
 ### Running the Application
 
-#### Option 0: Scripts (recommended)
+#### Option 0: Poe tasks (recommended)
 
 ```bash
-./scripts/start.sh              # hybrid: local services + container DBs
+poe dev              # hybrid: local services + container DBs
 # or
-./scripts/docker_up_all.sh      # full containers (API + frontend + crawler + DBs)
+poe docker-up        # full containers (API + frontend + crawler + DBs)
 ```
 
-The hybrid script starts Postgres + Chroma in containers and runs the API, crawler, and Streamlit locally for a snappy dev loop. The containers script starts the full stack via docker compose.
+The hybrid option starts Postgres + Chroma in containers and runs the API, crawler, and Streamlit locally for a snappy dev loop. The docker-up option starts the full stack via docker compose.
 
 #### Option 1: Unified start.py
 
@@ -137,7 +137,7 @@ The hybrid script starts Postgres + Chroma in containers and runs the API, crawl
 python start.py
 ```
 
-This starts backend and frontend together (no crawler). Use `./scripts/start.sh` to include the crawler.
+This starts backend and frontend together (no crawler). Use `poe dev` to include the crawler.
 
 #### Option 2: Manual startup
 
