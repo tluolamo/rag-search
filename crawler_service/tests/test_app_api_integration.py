@@ -340,9 +340,7 @@ def test_status_json_endpoint(mock_http_responses):
 @pytest.mark.usefixtures("db_session", "mock_chroma_and_embeddings")
 def test_csv_ingestion_flow():
     # Prepare mock CSV content
-    csv_text = (
-        "url,markdown\nhttp://example.com/doc1,# Doc 1\\n\\nContent 1\nhttp://example.com/doc2,# Doc 2\\n\\nContent 2\n"
-    )
+    csv_text = "url,markdown\nhttp://example.com/doc1,# Doc 1\\n\\nContent 1\nhttp://example.com/doc2,# Doc 2\\n\\nContent 2\n"
 
     async def _mock_get_csv(_url, *_args, **_kwargs):
         resp = MagicMock()
@@ -464,3 +462,31 @@ def test_crawler_status_endpoints_json_and_html(db_session):
         # Should have fewer rows (3 data rows + 1 header row = 4 tr tags)
         tr_count = html4.count("<tr>")
         assert tr_count == 4  # Exactly 1 header + 3 data rows
+
+
+@pytest.mark.usefixtures("mock_chroma_and_embeddings", "db_session")
+def test_ingest_with_agent_name_parameter(mock_http_responses):
+    """Test ingest endpoint with agent_name parameter to cover line 210."""
+    with patch("crawler_service.crawler.httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(side_effect=_mock_async_get_factory(mock_http_responses))
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=None)
+        mock_client_cls.return_value = mock_client
+
+        with TestClient(app) as client:
+            # Send ingest request with agent_name parameter
+            r = client.post(
+                "/ingest",
+                json={
+                    "agent_id": "test-agent-with-name",
+                    "url": "http://example.com/",
+                    "agent_name": "Test Agent Display Name",
+                },
+            )
+
+        # Should succeed
+        assert r.status_code == 200
+        data = r.json()
+        assert data["success"] is True
+        assert data["details"]["processed_pages"] >= 1
