@@ -1,90 +1,24 @@
 """
-Shared Logging Configuration
-
-Centralized logging setup for the entire RAG application.
-Supports console output, JSON formatting, log rotation, and centralized logging.
+Centralized logging configuration using structlog.
 
 Usage:
-    from shared import setup_logging, get_logger
+    from rag_utils import get_logger, setup_logging
 
     # In your app startup
     setup_logging(log_level="INFO", json_logs=False)
 
     # In your modules
     logger = get_logger(__name__)
-    logger.info("Something happened", extra={"user_id": 123})
+    logger.info("Something happened", key="value")
 """
 
-import json
 import logging
 import logging.config
 import os
-from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any, ClassVar
+import sys
+from typing import Any
 
-
-class JSONFormatter(logging.Formatter):
-    """
-    Custom JSON formatter for structured logging.
-
-    Outputs logs in JSON format for easy parsing by log aggregation tools
-    like Better Stack, Datadog, Elasticsearch, etc.
-    """
-
-    def format(self, record: logging.LogRecord) -> str:
-        """Format log record as JSON."""
-        log_data = {
-            "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
-            "module": record.module,
-            "function": record.funcName,
-            "line": record.lineno,
-        }
-
-        # Add exception info if present
-        if record.exc_info:
-            log_data["exception"] = self.formatException(record.exc_info)
-
-        # Add extra fields (e.g., request_id, user_id, etc.)
-        if hasattr(record, "extra_fields"):
-            log_data.update(record.extra_fields)
-
-        return json.dumps(log_data)
-
-
-class ColoredConsoleFormatter(logging.Formatter):
-    """
-    Colored console formatter for development.
-
-    Uses ANSI color codes to make logs easier to read in the terminal.
-    """
-
-    # ANSI color codes
-    COLORS: ClassVar[dict[str, str]] = {
-        "DEBUG": "\033[36m",  # Cyan
-        "INFO": "\033[32m",  # Green
-        "WARNING": "\033[33m",  # Yellow
-        "ERROR": "\033[31m",  # Red
-        "CRITICAL": "\033[35m",  # Magenta
-    }
-    RESET = "\033[0m"
-    BOLD = "\033[1m"
-
-    def format(self, record: logging.LogRecord) -> str:
-        """Format log record with colors."""
-        # Add color to level name
-        levelname = record.levelname
-        if levelname in self.COLORS:
-            record.levelname = f"{self.COLORS[levelname]}{self.BOLD}{levelname}{self.RESET}"
-
-        # Add color to logger name
-        record.name = f"{self.BOLD}{record.name}{self.RESET}"
-
-        # Format the message
-        return super().format(record)
+import structlog
 
 
 def setup_logging(
@@ -108,27 +42,23 @@ def setup_logging(
     # Get log level from environment variable, fallback to parameter
     log_level = os.getenv("LOG_LEVEL", log_level).upper()
 
-    # Choose formatter based on environment
-    if json_logs or os.getenv("LOG_FORMAT", "").lower() == "json":
-        formatter_class: type[logging.Formatter] = JSONFormatter
-        format_string: str | None = None  # Not used for JSON
-    else:
-        formatter_class = ColoredConsoleFormatter
-        format_string = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    # Determine output format
+    use_json = json_logs or os.getenv("LOG_FORMAT", "").lower() == "json"
 
-    # Build logging configuration
-    config: dict[str, Any] = {
+    # Configure standard library logging first (for third-party loggers)
+    logging_config: dict[str, Any] = {
         "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
-            "default": {
-                "()": formatter_class,
+            "plain": {
+                "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+                "datefmt": "%Y-%m-%d %H:%M:%S",
             },
         },
         "handlers": {
             "console": {
                 "class": "logging.StreamHandler",
-                "formatter": "default",
+                "formatter": "plain",
                 "stream": "ext://sys.stdout",
             },
         },
@@ -138,41 +68,56 @@ def setup_logging(
         },
         "loggers": {
             # Quiet down noisy third-party loggers
-            "uvicorn": {"level": "INFO"},
-            "uvicorn.access": {"level": "WARNING"},
-            "httpx": {"level": "WARNING"},
-            "httpcore": {"level": "WARNING"},
-            "chromadb": {"level": "WARNING"},
+            "uvicorn": {"level": "INFO", "propagate": True},
+            "uvicorn.access": {"level": "WARNING", "propagate": True},
+            "httpx": {"level": "WARNING", "propagate": True},
+            "httpcore": {"level": "WARNING", "propagate": True},
+            "chromadb": {"level": "WARNING", "propagate": True},
         },
     }
 
-    # Add file handler if log_file specified
+    # Add file handler if specified
     if log_file or os.getenv("LOG_FILE"):
         resolved_log_file = log_file or os.getenv("LOG_FILE")
-        if resolved_log_file is None:
-            return
-        log_path = Path(resolved_log_file)
-        log_path.parent.mkdir(parents=True, exist_ok=True)
+        if resolved_log_file:
+            logging_config["handlers"]["file"] = {
+                "class": "logging.handlers.RotatingFileHandler",
+                "formatter": "plain",
+                "filename": resolved_log_file,
+                "maxBytes": max_bytes,
+                "backupCount": backup_count,
+            }
+            logging_config["root"]["handlers"].append("file")
 
-        config["handlers"]["file"] = {
-            "class": "logging.handlers.RotatingFileHandler",
-            "formatter": "default",
-            "filename": str(log_path),
-            "maxBytes": max_bytes,
-            "backupCount": backup_count,
-        }
-        config["root"]["handlers"].append("file")
+    # Apply standard library config
+    logging.config.dictConfig(logging_config)
 
-    # If format_string provided (for non-JSON), add it
-    if format_string and not json_logs:
-        config["formatters"]["default"]["format"] = format_string
-        config["formatters"]["default"]["datefmt"] = "%Y-%m-%d %H:%M:%S"
+    # Configure structlog
+    processors: list[Any] = [
+        structlog.contextvars.merge_contextvars,
+        structlog.processors.add_log_level,
+        structlog.processors.TimeStamper(fmt="iso"),
+    ]
 
-    # Apply configuration
-    logging.config.dictConfig(config)
+    if use_json:
+        processors.append(structlog.processors.JSONRenderer())
+    else:
+        processors.extend(
+            [
+                structlog.dev.ConsoleRenderer(colors=True),
+            ]
+        )
+
+    structlog.configure(
+        processors=processors,
+        wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelName(log_level)),
+        context_class=dict,
+        logger_factory=structlog.PrintLoggerFactory(file=sys.stdout),
+        cache_logger_on_first_use=True,
+    )
 
 
-def get_logger(name: str) -> logging.Logger:
+def get_logger(name: str) -> Any:
     """
     Get a logger instance for a module.
 
@@ -180,47 +125,15 @@ def get_logger(name: str) -> logging.Logger:
         name: Logger name (typically __name__ of the module)
 
     Returns:
-        Configured logger instance
+        Configured structlog logger instance
 
     Example:
         logger = get_logger(__name__)
-        logger.info("Processing started", extra={"request_id": "123"})
+        logger.msg("Processing started", request_id="123")
     """
-    return logging.getLogger(name)
-
-
-# Convenience function for adding extra context to logs
-class LogContext:
-    """
-    Context manager for adding temporary context to logs.
-
-    Example:
-        with LogContext(request_id="abc123"):
-            logger.info("Processing request")  # Will include request_id
-    """
-
-    def __init__(self, **kwargs):
-        self.context = kwargs
-        self.old_factory = None
-
-    def __enter__(self):
-        self.old_factory = logging.getLogRecordFactory()
-
-        def record_factory(*args, **kwargs):
-            record = self.old_factory(*args, **kwargs)
-            if not hasattr(record, "extra_fields"):
-                record.extra_fields = {}
-            record.extra_fields.update(self.context)
-            return record
-
-        logging.setLogRecordFactory(record_factory)
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        logging.setLogRecordFactory(self.old_factory)
+    return structlog.get_logger(name)
 
 
 # Initialize logging on module import with sensible defaults
-# Can be overridden by calling setup_logging() explicitly
 if not logging.getLogger().handlers:
     setup_logging()
