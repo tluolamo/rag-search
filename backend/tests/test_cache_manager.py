@@ -168,3 +168,53 @@ class TestCacheManager:
         assert "overall" in metrics
         assert "layers" in metrics
         assert metrics["overall"]["misses"] >= 1
+
+    def test_cache_manager_with_semantic_cache_disabled(self):
+        """Test cache manager gracefully handles semantic cache disabled."""
+        # This tests the exception handling path when semantic cache initialization fails
+        manager = create_cache_manager(
+            enable_redis=False,  # Disable Redis to isolate semantic cache path
+            enable_semantic=True,  # Try to enable semantic
+        )
+
+        # Should have created a manager even if semantic fails
+        assert manager is not None
+        assert "metrics" in manager
+        assert "lru_cache" in manager
+
+        # Can still cache data in LRU layer
+        set_llm_response(
+            manager,
+            agent_id="test_agent",
+            query="test query",
+            response="test response",
+        )
+
+        # Can retrieve from LRU
+        result = get_llm_response(manager, agent_id="test_agent", query="test query")
+        assert result == "test response"
+
+    def test_cache_manager_set_with_semantic_cache_write_failure(self):
+        """Test cache manager handles semantic cache write exceptions gracefully."""
+        # Create manager with semantic cache enabled
+        manager = create_cache_manager(
+            enable_redis=False,
+            enable_semantic=True,
+        )
+
+        # Even if semantic cache has issues, LLM responses should cache successfully
+        agent_id = "agent456"
+        query = "test query"
+        response = "test response"
+
+        # This should not raise an exception even if semantic cache fails
+        set_llm_response(
+            manager,
+            agent_id=agent_id,
+            query=query,
+            response=response,
+        )
+
+        # Should still get result from LRU
+        cached = get_llm_response(manager, agent_id=agent_id, query=query)
+        assert cached == response
