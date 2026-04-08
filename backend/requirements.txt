@@ -21,5 +21,5 @@ opentelemetry-instrumentation-httpx
 # urllib3 2.6.0: fixes CVE-2025-50182, CVE-2025-50181, CVE-2025-66418, CVE-2025-66471
 # transformers 4.57.3: fixes CVE-2025-5197, CVE-2025-6638, CVE-2025-6051, CVE-2025-6921
 # compatible with llm-guard (requires <5.0.0) and sentence-transformers
-urllib3==2.6.0
-transformers==4.57.3
+urllib3==2.6.3
+transformers==5.0.0rc3
