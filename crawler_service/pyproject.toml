@@ -20,7 +20,7 @@ dependencies = [
   "sqlalchemy",
   "psycopg[binary]",
   # Security patches for transitive dependencies (fixes CVEs in urllib3 and transformers)
-  "urllib3==2.6.0",
+  "urllib3==2.6.3",
   "transformers==4.57.3",
 ]
 
